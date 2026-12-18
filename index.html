@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pixel Art Seam Carving Lab</title>
+  <meta name="description" content="ピクセルアートのためのシームカービングをブラウザで体験できるラボ / Seam carving for pixel art, in your browser." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect width='8' height='8' fill='%2310153f'/><rect x='3' y='0' width='1' height='8' fill='%23ff3d6e'/><rect x='4' y='3' width='1' height='5' fill='%23ff3d6e'/><rect x='1' y='5' width='2' height='3' fill='%233fcf9c'/><rect x='6' y='2' width='2' height='6' fill='%23ffc64d'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="lang">
+        <button data-lang="ja" class="active">日本語</button>
+        <button data-lang="en">English</button>
+      </div>
+      <h1><span class="px">PIXEL ART</span> <span class="px accent">SEAM CARVING</span> <span class="px">LAB</span></h1>
+      <p class="lead" data-i18n="lead"></p>
+      <div class="hero-links">
+        <a href="#lab" class="btn primary" data-i18n="tryIt"></a>
+        <a href="#how" class="btn" data-i18n="howBtn"></a>
+        <a href="https://github.com/kumi0708/pixel-art-seam-carving-lab" class="btn" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======== ラボ本体 ======== -->
+    <section id="lab" class="lab">
+      <div class="stage-col">
+        <div class="tabs" id="viewTabs">
+          <button data-view="result" class="active" data-i18n="vResult"></button>
+          <button data-view="seams" data-i18n="vSeams"></button>
+          <button data-view="heat" data-i18n="vHeat"></button>
+          <button data-view="energy" data-i18n="vEnergy"></button>
+          <button data-view="cost" data-i18n="vCost"></button>
+          <button data-view="mask" data-i18n="vMask"></button>
+        </div>
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="stage"></canvas>
+          <div class="busy" id="busy" hidden>computing…</div>
+        </div>
+        <p class="view-note" id="viewNote"></p>
+        <div class="warn" id="warn" hidden></div>
+      </div>
+
+      <aside class="panel">
+        <div class="group">
+          <h3 data-i18n="gImage"></h3>
+          <div class="scene-list" id="sceneList"></div>
+          <label class="upload">
+            <input type="file" id="upload" accept="image/*" />
+            <span data-i18n="upload"></span>
+          </label>
+          <p class="hint" data-i18n="uploadHint"></p>
+        </div>
+
+        <div class="group">
+          <h3 data-i18n="gSize"></h3>
+          <label class="slider">
+            <span><b data-i18n="width"></b> <output id="wOut"></output></span>
+            <input type="range" id="wSlider" />
+          </label>
+          <label class="slider">
+            <span><b data-i18n="height"></b> <output id="hOut"></output></span>
+            <input type="range" id="hSlider" />
+          </label>
+          <div class="row">
+            <button id="play" class="btn small" data-i18n="play"></button>
+            <button id="reset" class="btn small" data-i18n="reset"></button>
+            <button id="download" class="btn small" data-i18n="download"></button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3 data-i18n="gAlgo"></h3>
+          <div class="seg" id="energyMode">
+            <button data-mode="forward" class="active" data-i18n="forward"></button>
+            <button data-mode="backward" data-i18n="backward"></button>
+          </div>
+          <label class="check"><input type="checkbox" id="useMask" checked /> <span data-i18n="useMask"></span></label>
+        </div>
+
+        <div class="group" id="brushGroup">
+          <h3 data-i18n="gMask"></h3>
+          <div class="seg" id="brushMode">
+            <button data-brush="paint" class="active" data-i18n="paint"></button>
+            <button data-brush="erase" data-i18n="erase"></button>
+          </div>
+          <label class="slider">
+            <span><b data-i18n="brush"></b> <output id="brushOut">3</output></span>
+            <input type="range" id="brushSize" min="1" max="12" value="3" />
+          </label>
+          <div class="row">
+            <button id="maskClear" class="btn small" data-i18n="maskClear"></button>
+            <button id="maskDefault" class="btn small" data-i18n="maskDefault"></button>
+          </div>
+          <p class="hint" data-i18n="maskHint"></p>
+        </div>
+
+        <div class="group stats" id="stats"></div>
+      </aside>
+    </section>
+
+    <!-- ======== 比較 ======== -->
+    <section class="compare">
+      <h2 data-i18n="cmpTitle"></h2>
+      <p data-i18n="cmpLead"></p>
+      <div class="cmp-grid">
+        <figure><canvas id="cmpCrop"></canvas><figcaption data-i18n="cmpCrop"></figcaption></figure>
+        <figure><canvas id="cmpScale"></canvas><figcaption data-i18n="cmpScale"></figcaption></figure>
+        <figure class="win"><canvas id="cmpSeam"></canvas><figcaption data-i18n="cmpSeam"></figcaption></figure>
+      </div>
+    </section>
+
+    <!-- ======== 仕組み ======== -->
+    <section id="how" class="how">
+      <h2 data-i18n="howTitle"></h2>
+      <div class="steps">
+        <article>
+          <div class="num">1</div>
+          <h3 data-i18n="s1t"></h3>
+          <p data-i18n="s1"></p>
+          <pre><code>diff(a, b) = |ΔR| + |ΔG| + |ΔB| + |ΔA|
+cU = diff(L, R)
+cL = cU + diff(Up, L)
+cR = cU + diff(Up, R)</code></pre>
+        </article>
+        <article>
+          <div class="num">2</div>
+          <h3 data-i18n="s2t"></h3>
+          <p data-i18n="s2"></p>
+          <pre><code>M[y][x] = min(
+  M[y-1][x-1] + cL,
+  M[y-1][x]   + cU,
+  M[y-1][x+1] + cR ) + protect</code></pre>
+        </article>
+        <article>
+          <div class="num">3</div>
+          <h3 data-i18n="s3t"></h3>
+          <p data-i18n="s3"></p>
+        </article>
+        <article>
+          <div class="num">4</div>
+          <h3 data-i18n="s4t"></h3>
+          <p data-i18n="s4"></p>
+        </article>
+        <article>
+          <div class="num">5</div>
+          <h3 data-i18n="s5t"></h3>
+          <p data-i18n="s5"></p>
+        </article>
+        <article>
+          <div class="num">6</div>
+          <h3 data-i18n="s6t"></h3>
+          <p data-i18n="s6"></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p data-i18n="credit"></p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

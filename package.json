@@ -1,0 +1,13 @@
+{
+  "name": "pixel-art-seam-carving-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Seam carving for pixel art, running entirely in the browser",
+  "scripts": {
+    "test": "node scripts/test.js",
+    "figures": "node scripts/make-figures.js",
+    "serve": "python3 -m http.server 8000"
+  },
+  "license": "MIT"
+}
